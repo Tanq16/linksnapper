@@ -18,6 +18,7 @@ type Server struct {
 	httpServer *http.Server
 	store      Store
 	bookmarks  *BookmarkStore
+	notes      *NoteStore
 	dataDir    string
 }
 
@@ -28,6 +29,7 @@ func New(host string, port int, store Store, dataDir string) *Server {
 		mux:       http.NewServeMux(),
 		store:     store,
 		bookmarks: NewBookmarkStore(dataDir),
+		notes:     NewNoteStore(dataDir),
 		dataDir:   dataDir,
 	}
 }
@@ -44,6 +46,8 @@ func (s *Server) Setup() error {
 	s.mux.HandleFunc("/api/categories", s.handleCategories)
 	s.mux.HandleFunc("/api/bookmarks", s.handleBookmarks)
 	s.mux.HandleFunc("/api/bookmarks/", s.handleBookmarksPath)
+	s.mux.HandleFunc("/api/notes", s.handleNotes)
+	s.mux.HandleFunc("/api/notes/", s.handleNotesPath)
 	s.mux.HandleFunc("/api/config", s.handleConfigRaw)
 	s.mux.HandleFunc("/api/links/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/links/import" {

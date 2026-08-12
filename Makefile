@@ -16,6 +16,8 @@ LUCIDE_VERSION := 1.27.0
 INTER_VERSION := 5.3.0
 FONTAWESOME_VERSION := 7.3.1
 DEVICON_VERSION := 2.16.0
+MARKED_VERSION := 12.0.2
+DOMPURIFY_VERSION := 3.1.6
 NERD_FONTS_WOFF2_REF := e992e56ad83e
 
 # Directories
@@ -51,6 +53,8 @@ assets: ## Download static assets (JS, CSS, fonts)
 	@mkdir -p $(JS_DIR) $(CSS_DIR) $(FONTS_DIR) $(FA_DIR)/css $(FA_DIR)/webfonts
 	@curl -sL "https://cdn.tailwindcss.com" -o "$(JS_DIR)/tailwindcss.js"
 	@curl -sL "https://unpkg.com/lucide@$(LUCIDE_VERSION)/dist/umd/lucide.min.js" -o "$(JS_DIR)/lucide.min.js"
+	@curl -sL "https://cdn.jsdelivr.net/npm/marked@$(MARKED_VERSION)/marked.min.js" -o "$(JS_DIR)/marked.min.js"
+	@curl -sL "https://cdn.jsdelivr.net/npm/dompurify@$(DOMPURIFY_VERSION)/dist/purify.min.js" -o "$(JS_DIR)/dompurify.min.js"
 	@curl -sL "$(FA_CDN)/css/all.min.css" -o "$(FA_DIR)/css/all.min.css"
 	@for font in fa-brands-400 fa-regular-400 fa-solid-900 fa-v4compatibility; do \
 		curl -sL "$(FA_CDN)/webfonts/$$font.woff2" -o "$(FA_DIR)/webfonts/$$font.woff2"; \
@@ -125,6 +129,8 @@ assets: ## Download static assets (JS, CSS, fonts)
 verify-assets: ## Verify required assets exist
 	@test -f $(JS_DIR)/tailwindcss.js || (echo "$(YELLOW)tailwindcss.js missing. Run 'make assets'$(NC)" && exit 1)
 	@test -f $(JS_DIR)/lucide.min.js || (echo "$(YELLOW)lucide.min.js missing. Run 'make assets'$(NC)" && exit 1)
+	@test -f $(JS_DIR)/marked.min.js || (echo "$(YELLOW)marked.min.js missing. Run 'make assets'$(NC)" && exit 1)
+	@test -f $(JS_DIR)/dompurify.min.js || (echo "$(YELLOW)dompurify.min.js missing. Run 'make assets'$(NC)" && exit 1)
 	@test -f $(FA_DIR)/css/all.min.css || (echo "$(YELLOW)fontawesome css missing. Run 'make assets'$(NC)" && exit 1)
 	@test -f $(FA_DIR)/webfonts/fa-solid-900.woff2 || (echo "$(YELLOW)fontawesome woff2 missing. Run 'make assets'$(NC)" && exit 1)
 	@! find $(FA_DIR)/webfonts $(FONTS_DIR) -name '*.ttf' 2>/dev/null | grep -q . || (echo "$(YELLOW)TTF fonts found; use WOFF2 only$(NC)" && exit 1)
