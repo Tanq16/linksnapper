@@ -101,12 +101,21 @@
         /* Sticky Notes Markdown and Card styling */
         .note-card {
             background-color: var(--base);
-            border: 1px solid var(--surface0);
-            transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
         }
         .note-card:hover {
-            border-color: var(--surface1);
-            transform: translateY(-1px);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+        }
+        .note-preview-content {
+            display: -webkit-box;
+            -webkit-line-clamp: 6;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-clamp: 6;
         }
         .note-markdown {
             color: var(--text);
@@ -265,16 +274,11 @@
             </div>
             <div id="addNoteForm" class="bg-base p-6 rounded-lg mb-8 hidden">
                 <form id="noteForm" class="space-y-4">
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-                        <label class="lg:col-span-7 text-sm font-medium text-subtext1">Title <span class="text-overlay0 font-normal">(optional)</span>
-                            <input id="noteTitle" type="text" placeholder="Title (optional)" class="mt-1.5 w-full bg-crust rounded-md p-2.5 text-text placeholder:text-overlay0 focus:outline-none focus:ring-2 focus:ring-mauve">
-                        </label>
-                        <div class="lg:col-span-5">
-                            <span class="block text-sm font-medium text-subtext1 mb-1.5">Color</span>
-                            <div id="noteColorPicker" class="flex flex-wrap gap-2 items-center"></div>
-                        </div>
+                    <div class="flex items-center justify-between gap-4">
+                        <span class="text-sm font-medium text-subtext1">Color</span>
+                        <div id="noteColorPicker" class="flex flex-wrap gap-2 items-center"></div>
                     </div>
-                    <label class="block text-sm font-medium text-subtext1">Content <span class="text-overlay0 font-normal">(Markdown supported)</span>
+                    <label class="block text-sm font-medium text-subtext1">Note <span class="text-overlay0 font-normal">(Markdown supported)</span>
                         <textarea id="noteContent" rows="6" placeholder="Take a note... (supports # headings, - [ ] tasks, `code`, **bold**, lists)" class="mt-1.5 w-full bg-crust rounded-md p-2.5 text-text placeholder:text-overlay0 font-mono text-sm resize-y focus:outline-none focus:ring-2 focus:ring-mauve"></textarea>
                     </label>
                     <div class="flex justify-end gap-3 pt-2">
@@ -287,6 +291,30 @@
             <p id="notesEmpty" class="hidden text-center text-subtext0 py-16">No sticky notes found.</p>
         </div>
     </section>
+
+    <!-- Note Preview Modal -->
+    <div id="notePreviewModal" class="fixed inset-0 z-50 bg-crust/80 backdrop-blur-sm flex items-center justify-center p-4 hidden" role="dialog" aria-modal="true">
+        <div id="modalCard" class="bg-base rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col p-6 shadow-2xl relative">
+            <div class="flex items-center justify-between gap-2 pb-4 mb-2 border-b border-surface0">
+                <span class="text-xs font-semibold uppercase tracking-wider text-subtext0 font-mono">Sticky Note Preview</span>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" id="modalCopyBtn" class="p-2 rounded-lg text-subtext0 hover:bg-surface0 hover:text-mauve transition-colors" title="Copy text">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" id="modalEditBtn" class="p-2 rounded-lg text-subtext0 hover:bg-surface0 hover:text-blue transition-colors" title="Edit note">
+                        <i data-lucide="pen" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" id="modalDeleteBtn" class="p-2 rounded-lg text-subtext0 hover:bg-surface0 hover:text-red transition-colors" title="Delete note">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" id="modalCloseBtn" class="p-2 rounded-lg text-subtext0 hover:bg-surface0 hover:text-text transition-colors ml-2" title="Close">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="modalNoteBody" class="note-markdown overflow-y-auto flex-1 pr-2 py-2"></div>
+        </div>
+    </div>
 
     <section id="view-bookmarks" class="view">
         <div class="max-w-[1920px] w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 py-8">

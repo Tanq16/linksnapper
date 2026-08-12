@@ -27,6 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
         links: [],
         route: { view: 'bookmarks', path: [] },
         noteEditID: null,
+        activeModalNoteID: null,
         bookmarkEditID: null,
         linkEditID: null,
         selectedIcon: 'bookmark',
@@ -45,11 +46,19 @@ document.addEventListener('DOMContentLoaded', () => {
         addNoteBtn: document.getElementById('addNoteBtn'),
         addNoteForm: document.getElementById('addNoteForm'),
         noteForm: document.getElementById('noteForm'),
-        noteTitle: document.getElementById('noteTitle'),
         noteContent: document.getElementById('noteContent'),
         noteColorPicker: document.getElementById('noteColorPicker'),
         cancelNoteBtn: document.getElementById('cancelNoteBtn'),
         saveNoteBtn: document.getElementById('saveNoteBtn'),
+
+        // Note Preview Modal elements
+        notePreviewModal: document.getElementById('notePreviewModal'),
+        modalCard: document.getElementById('modalCard'),
+        modalNoteBody: document.getElementById('modalNoteBody'),
+        modalCopyBtn: document.getElementById('modalCopyBtn'),
+        modalEditBtn: document.getElementById('modalEditBtn'),
+        modalDeleteBtn: document.getElementById('modalDeleteBtn'),
+        modalCloseBtn: document.getElementById('modalCloseBtn'),
 
         // Bookmarks elements
         bookmarkFormPanel: document.getElementById('addBmForm'),
@@ -192,7 +201,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!Array.isArray(records)) return [];
         return records.map((note) => ({
             id: String(note.id ?? ''),
-            title: String(note.title ?? ''),
             content: String(note.content ?? ''),
             color: NOTE_COLORS.includes(note.color) ? note.color : 'surface0',
             pinned: Boolean(note.pinned),
@@ -205,6 +213,11 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             state.notes = normalizeNotes(await api('/api/notes'));
             renderNotes();
+            if (state.activeModalNoteID) {
+                const activeNote = state.notes.find((n) => n.id === state.activeModalNoteID);
+                if (activeNote) openNoteModal(activeNote);
+                else closeNoteModal();
+            }
         } catch (error) {
             state.notes = [];
             renderNotes();
@@ -222,9 +235,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function openNoteForm(note = null) {
+        closeNoteModal();
         state.noteEditID = note?.id || null;
         elements.noteForm.reset();
-        elements.noteTitle.value = note?.title || '';
         elements.noteContent.value = note?.content || '';
         state.selectedNoteColor = NOTE_COLORS.includes(note?.color) ? note.color : 'surface0';
         elements.saveNoteBtn.textContent = note ? 'Update Note' : 'Save Note';
@@ -245,7 +258,6 @@ document.addEventListener('DOMContentLoaded', () => {
     async function saveNote(event) {
         event.preventDefault();
         const record = {
-            title: elements.noteTitle.value.trim(),
             content: elements.noteContent.value,
             color: state.selectedNoteColor,
         };
@@ -265,14 +277,32 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function deleteNote(note) {
-        const preview = note.title || (note.content ? note.content.slice(0, 30) + '…' : 'Untitled note');
+        const preview = note.content ? note.content.slice(0, 35).replace(/\n/g, ' ') + '…' : 'Untitled note';
         if (!window.confirm(`Delete "${preview}"?`)) return;
         try {
+            closeNoteModal();
             await api(`/api/notes/${encodeURIComponent(note.id)}`, { method: 'DELETE' });
             await loadNotes();
             showToast('Note deleted.', 'success');
         } catch (error) {
             showToast(error.message, 'error');
+        }
+    }
+
+    async function copyNoteContent(content) {
+        try {
+            await navigator.clipboard.writeText(content);
+            showToast('Note text copied to clipboard.', 'success');
+        } catch (err) {
+            const textarea = document.createElement('textarea');
+            textarea.value = content;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('Note text copied to clipboard.', 'success');
         }
     }
 
@@ -298,35 +328,55 @@ document.addEventListener('DOMContentLoaded', () => {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    title: note.title,
                     content: updatedContent,
                     color: note.color,
                 }),
             });
             renderNotes();
+            if (state.activeModalNoteID === noteId && elements.modalNoteBody) {
+                elements.modalNoteBody.innerHTML = renderNoteMarkdown(updatedContent, noteId);
+            }
         } catch (error) {
             showToast(`Failed to update task: ${error.message}`, 'error');
             await loadNotes();
         }
     }
 
+    // Modal preview
+    function openNoteModal(note) {
+        state.activeModalNoteID = note.id;
+        const hasColor = note.color && note.color !== 'surface0';
+        elements.modalCard.style.background = hasColor
+            ? `color-mix(in srgb, var(--${note.color}) 10%, var(--base))`
+            : 'var(--base)';
+        elements.modalNoteBody.innerHTML = renderNoteMarkdown(note.content, note.id);
+        elements.notePreviewModal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        createIcons();
+    }
+
+    function closeNoteModal() {
+        state.activeModalNoteID = null;
+        elements.notePreviewModal.classList.add('hidden');
+        document.body.style.overflow = '';
+    }
+
     function noteCardHTML(note) {
         const hasColor = note.color && note.color !== 'surface0';
         const cardStyle = hasColor
-            ? `background: color-mix(in srgb, var(--${note.color}) 8%, var(--base)); border-color: color-mix(in srgb, var(--${note.color}) 35%, var(--surface0));`
-            : '';
-        const titleStyle = hasColor ? `color: var(--${note.color});` : '';
+            ? `background: color-mix(in srgb, var(--${note.color}) 9%, var(--base));`
+            : `background: var(--base);`;
 
-        return `<article class="note-card group relative flex flex-col justify-between rounded-xl p-4 shadow-sm" style="${cardStyle}">
-            <div>
-                <div class="flex items-start justify-between gap-2 mb-2">
-                    ${note.title ? `<h3 class="font-semibold text-base tracking-tight leading-snug truncate flex-1" style="${titleStyle}">${escapeHTML(note.title)}</h3>` : `<div class="flex-1"></div>`}
-                    <div class="action-buttons flex items-center gap-1 flex-shrink-0 -mr-1 -mt-1">
-                        <button type="button" data-action="edit-note" data-id="${escapeHTML(note.id)}" class="p-1.5 text-subtext0 hover:text-mauve transition-colors" title="Edit note"><i data-lucide="pen" class="w-3.5 h-3.5"></i></button>
+        return `<article class="note-card group relative flex flex-col justify-between rounded-xl p-4 shadow-sm" style="${cardStyle}" data-note-card-id="${escapeHTML(note.id)}">
+            <div class="w-full">
+                <div class="flex items-center justify-end gap-1 mb-1">
+                    <div class="action-buttons flex items-center gap-1">
+                        <button type="button" data-action="copy-note" data-id="${escapeHTML(note.id)}" class="p-1.5 text-subtext0 hover:text-mauve transition-colors" title="Copy text"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+                        <button type="button" data-action="edit-note" data-id="${escapeHTML(note.id)}" class="p-1.5 text-subtext0 hover:text-blue transition-colors" title="Edit note"><i data-lucide="pen" class="w-3.5 h-3.5"></i></button>
                         <button type="button" data-action="delete-note" data-id="${escapeHTML(note.id)}" class="p-1.5 text-subtext0 hover:text-red transition-colors" title="Delete note"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                     </div>
                 </div>
-                <div class="note-markdown max-h-72 overflow-y-auto pr-1">
+                <div class="note-markdown note-preview-content">
                     ${renderNoteMarkdown(note.content, note.id)}
                 </div>
             </div>
@@ -336,7 +386,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderNotes() {
         const query = elements.notesSearch.value.trim().toLowerCase();
         const visible = state.notes.filter((note) => {
-            const searchable = [note.title, note.content].join(' ').toLowerCase();
+            const searchable = note.content.toLowerCase();
             return !query || query.split(/\s+/).every((word) => searchable.includes(word));
         });
 
@@ -868,11 +918,14 @@ document.addEventListener('DOMContentLoaded', () => {
         state.selectedNoteColor = button.dataset.noteColor;
         renderNoteColorPicker();
     });
+
     elements.notesRoot.addEventListener('click', (event) => {
         const button = event.target.closest('[data-action]');
         if (button) {
+            event.stopPropagation();
             const note = state.notes.find((item) => item.id === button.dataset.id);
             if (!note) return;
+            if (button.dataset.action === 'copy-note') copyNoteContent(note.content);
             if (button.dataset.action === 'edit-note') openNoteForm(note);
             if (button.dataset.action === 'delete-note') deleteNote(note);
             return;
@@ -881,12 +934,62 @@ document.addEventListener('DOMContentLoaded', () => {
         // Check for checkbox click in rendered markdown
         const checkbox = event.target.closest('input[type="checkbox"][data-note-id]');
         if (checkbox) {
+            event.stopPropagation();
             const noteId = checkbox.dataset.noteId;
             const taskIndex = parseInt(checkbox.dataset.taskIndex, 10);
             if (noteId && !isNaN(taskIndex)) {
                 toggleTaskInNote(noteId, taskIndex);
             }
+            return;
         }
+
+        // Clicking on card opens modal preview
+        const card = event.target.closest('[data-note-card-id]');
+        if (card) {
+            const note = state.notes.find((item) => item.id === card.dataset.noteCardId);
+            if (note) openNoteModal(note);
+        }
+    });
+
+    // Modal events
+    if (elements.modalCloseBtn) elements.modalCloseBtn.addEventListener('click', closeNoteModal);
+    if (elements.notePreviewModal) {
+        elements.notePreviewModal.addEventListener('click', (event) => {
+            if (event.target === elements.notePreviewModal) closeNoteModal();
+        });
+    }
+    if (elements.modalCopyBtn) {
+        elements.modalCopyBtn.addEventListener('click', () => {
+            const note = state.notes.find((item) => item.id === state.activeModalNoteID);
+            if (note) copyNoteContent(note.content);
+        });
+    }
+    if (elements.modalEditBtn) {
+        elements.modalEditBtn.addEventListener('click', () => {
+            const note = state.notes.find((item) => item.id === state.activeModalNoteID);
+            if (note) openNoteForm(note);
+        });
+    }
+    if (elements.modalDeleteBtn) {
+        elements.modalDeleteBtn.addEventListener('click', () => {
+            const note = state.notes.find((item) => item.id === state.activeModalNoteID);
+            if (note) deleteNote(note);
+        });
+    }
+    if (elements.modalNoteBody) {
+        elements.modalNoteBody.addEventListener('click', (event) => {
+            const checkbox = event.target.closest('input[type="checkbox"][data-note-id]');
+            if (checkbox) {
+                const noteId = checkbox.dataset.noteId;
+                const taskIndex = parseInt(checkbox.dataset.taskIndex, 10);
+                if (noteId && !isNaN(taskIndex)) {
+                    toggleTaskInNote(noteId, taskIndex);
+                }
+            }
+        });
+    }
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && state.activeModalNoteID) closeNoteModal();
     });
 
     // Bookmarks events
