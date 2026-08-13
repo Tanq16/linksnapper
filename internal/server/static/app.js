@@ -370,7 +370,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ? `background: color-mix(in srgb, var(--${note.color}) 9%, var(--base));`
             : `background: var(--base);`;
 
-        return `<article class="group relative flex flex-col justify-between rounded-xl p-4 bg-base transition-all duration-150 hover:-translate-y-0.5 hover:shadow-lg cursor-pointer" style="${cardStyle}" data-note-card-id="${escapeHTML(note.id)}">
+        return `<article class="group relative flex flex-col justify-between rounded-xl p-4 bg-base transition-all duration-150 hover:shadow-lg cursor-pointer" style="${cardStyle}" data-note-card-id="${escapeHTML(note.id)}">
             <div class="w-full">
                 <div class="flex items-center justify-end gap-1 mb-1">
                     <div class="action-buttons flex items-center gap-1">
