@@ -20,7 +20,6 @@ import (
 
 type Note struct {
 	ID        string    `yaml:"id,omitempty" json:"id"`
-	Title     string    `yaml:"title,omitempty" json:"title,omitempty"`
 	Content   string    `yaml:"content" json:"content"`
 	Color     string    `yaml:"color,omitempty" json:"color,omitempty"`
 	Pinned    bool      `yaml:"pinned,omitempty" json:"pinned,omitempty"`
@@ -29,7 +28,6 @@ type Note struct {
 }
 
 type NoteInput struct {
-	Title   string `json:"title"`
 	Content string `json:"content"`
 	Color   string `json:"color"`
 	Pinned  bool   `json:"pinned"`
@@ -87,7 +85,6 @@ func (s *NoteStore) Create(input NoteInput) (Note, error) {
 	now := time.Now().UTC()
 	note := Note{
 		ID:        uuid.NewString(),
-		Title:     strings.TrimSpace(input.Title),
 		Content:   input.Content,
 		Color:     normalizeNoteColor(input.Color),
 		Pinned:    input.Pinned,
@@ -122,7 +119,6 @@ func (s *NoteStore) Update(id string, input NoteInput) (Note, error) {
 	existing := config.Notes[idx]
 	note := Note{
 		ID:        id,
-		Title:     strings.TrimSpace(input.Title),
 		Content:   input.Content,
 		Color:     normalizeNoteColor(input.Color),
 		Pinned:    input.Pinned,

@@ -257,11 +257,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function saveNote(event) {
         event.preventDefault();
+        const editing = state.noteEditID !== null;
+        const existing = editing ? state.notes.find((item) => item.id === state.noteEditID) : null;
         const record = {
             content: elements.noteContent.value,
             color: state.selectedNoteColor,
+            pinned: existing ? existing.pinned : false,
         };
-        const editing = state.noteEditID !== null;
         try {
             await api(editing ? `/api/notes/${encodeURIComponent(state.noteEditID)}` : '/api/notes', {
                 method: editing ? 'PUT' : 'POST',
@@ -277,7 +279,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function deleteNote(note) {
-        const preview = note.content ? note.content.slice(0, 35).replace(/\n/g, ' ') + '…' : 'Untitled note';
+        const preview = note.content ? note.content.slice(0, 35).replace(/\n/g, ' ') + '…' : 'Empty note';
         if (!window.confirm(`Delete "${preview}"?`)) return;
         try {
             closeNoteModal();
@@ -330,6 +332,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 body: JSON.stringify({
                     content: updatedContent,
                     color: note.color,
+                    pinned: note.pinned,
                 }),
             });
             renderNotes();
