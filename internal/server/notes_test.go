@@ -76,7 +76,6 @@ func TestNoteUpdateAndDelete(t *testing.T) {
 		t.Fatalf("Create() error = %v", err)
 	}
 
-	// Update note
 	updated, err := store.Update(created.ID, NoteInput{
 		Title:   "Updated Title",
 		Content: "- [x] Initial task\n- [ ] New task",
@@ -95,18 +94,15 @@ func TestNoteUpdateAndDelete(t *testing.T) {
 		t.Fatalf("Update() color = %q, want peach", updated.Color)
 	}
 
-	// Update non-existent note
 	_, err = store.Update("non-existent-id", NoteInput{Title: "Foo"})
 	if err == nil {
 		t.Fatalf("Update() on non-existent note expected error, got nil")
 	}
 
-	// Delete note
 	if err := store.Delete(created.ID); err != nil {
 		t.Fatalf("Delete() error = %v", err)
 	}
 
-	// Verify deletion
 	list, err := store.List()
 	if err != nil {
 		t.Fatalf("List() error = %v", err)
@@ -115,7 +111,6 @@ func TestNoteUpdateAndDelete(t *testing.T) {
 		t.Fatalf("List() after delete len = %d, want 0", len(list))
 	}
 
-	// Delete non-existent note
 	if err := store.Delete("non-existent-id"); err == nil {
 		t.Fatalf("Delete() on non-existent note expected error, got nil")
 	}
@@ -177,7 +172,6 @@ func TestNoteImportAndExport(t *testing.T) {
 				t.Fatalf("Imported count = %d, want %d", len(notes), tt.wantCount)
 			}
 
-			// Test ExportJSON
 			exportedBytes, err := store.ExportJSON()
 			if err != nil {
 				t.Fatalf("ExportJSON() error = %v", err)
