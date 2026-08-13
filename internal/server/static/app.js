@@ -367,7 +367,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ? `background: color-mix(in srgb, var(--${note.color}) 9%, var(--base));`
             : `background: var(--base);`;
 
-        return `<article class="note-card group relative flex flex-col justify-between rounded-xl p-4 shadow-sm" style="${cardStyle}" data-note-card-id="${escapeHTML(note.id)}">
+        return `<article class="group relative flex flex-col justify-between rounded-xl p-4 bg-base transition-all duration-150 hover:-translate-y-0.5 hover:shadow-lg cursor-pointer" style="${cardStyle}" data-note-card-id="${escapeHTML(note.id)}">
             <div class="w-full">
                 <div class="flex items-center justify-end gap-1 mb-1">
                     <div class="action-buttons flex items-center gap-1">
@@ -376,7 +376,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <button type="button" data-action="delete-note" data-id="${escapeHTML(note.id)}" class="p-1.5 text-subtext0 hover:text-red transition-colors" title="Delete note"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                     </div>
                 </div>
-                <div class="note-markdown note-preview-content">
+                <div class="note-markdown line-clamp-6">
                     ${renderNoteMarkdown(note.content, note.id)}
                 </div>
             </div>
