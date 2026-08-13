@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#1e1e2e">
-    <meta name="description" content="A sleek and minimalist bookmark manager">
+    <meta name="description" content="A sleek and minimalist bookmark & note manager">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="LinkSnapper">
@@ -17,6 +17,8 @@
     <link rel="stylesheet" href="/static/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="/static/css/devicon.min.css">
     <script src="/static/js/tailwindcss.js"></script>
+    <script src="/static/js/marked.min.js"></script>
+    <script src="/static/js/dompurify.min.js"></script>
     <script src="/static/js/lucide.min.js"></script>
     <title>LinkSnapper</title>
     <script>
@@ -73,7 +75,7 @@
             --mantle: #181825; --crust: #11111b;
         }
         body { font-family: 'Inter', sans-serif; }
-        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
         ::-webkit-scrollbar-track { background: var(--crust); }
         ::-webkit-scrollbar-thumb { background: var(--surface0); border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: var(--surface1); }
@@ -95,16 +97,52 @@
         .action-buttons { opacity: 0; transition: opacity 0.15s ease; }
         .group:hover .action-buttons, .group:focus-within .action-buttons { opacity: 1; }
         @media (hover: none) { .action-buttons { opacity: 1; } }
+
+        /* Minimal typography rules for runtime-rendered Markdown */
+        .note-markdown { font-size: 0.875rem; line-height: 1.5; color: var(--text); word-break: break-word; }
+        .note-markdown p { margin-bottom: 0.5rem; }
+        .note-markdown p:last-child { margin-bottom: 0; }
+        .note-markdown h1 { font-size: 1.15rem; font-weight: 600; color: var(--lavender); margin: 0.5rem 0 0.25rem; }
+        .note-markdown h2 { font-size: 1.05rem; font-weight: 600; color: var(--mauve); margin: 0.5rem 0 0.25rem; }
+        .note-markdown h3 { font-size: 0.95rem; font-weight: 600; color: var(--blue); margin: 0.5rem 0 0.25rem; }
+        .note-markdown ul { list-style-type: disc; padding-left: 1.25rem; margin-bottom: 0.5rem; }
+        .note-markdown ol { list-style-type: decimal; padding-left: 1.25rem; margin-bottom: 0.5rem; }
+        .note-markdown .task-list-item { list-style-type: none; display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.25rem; }
+        .note-markdown input[type="checkbox"] {
+            appearance: none; -webkit-appearance: none;
+            width: 1rem; height: 1rem; border: 1.5px solid var(--overlay0);
+            border-radius: 0.25rem; background: var(--crust); cursor: pointer;
+            flex-shrink: 0; margin-top: 0.15rem; display: inline-grid; place-content: center;
+            transition: all 0.15s ease;
+        }
+        .note-markdown input[type="checkbox"]:hover { border-color: var(--mauve); }
+        .note-markdown input[type="checkbox"]:checked { background: var(--mauve); border-color: var(--mauve); }
+        .note-markdown input[type="checkbox"]:checked::before {
+            content: ""; width: 0.5rem; height: 0.5rem;
+            clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+            background-color: var(--crust);
+        }
+        .note-markdown .task-list-item.is-done { color: var(--subtext0); text-decoration: line-through; }
+        .note-markdown code { font-family: 'JetBrains Mono', monospace; color: var(--peach); background: var(--surface0); padding: 0.1rem 0.3rem; border-radius: 0.25rem; font-size: 0.8125rem; }
+        .note-markdown pre { background: var(--crust); padding: 0.5rem; border-radius: 0.5rem; overflow-x: auto; margin: 0.5rem 0; }
+        .note-markdown pre code { background: transparent; padding: 0; color: var(--text); }
+        .note-markdown blockquote { border-left: 3px solid var(--surface2); padding-left: 0.5rem; color: var(--subtext0); margin: 0.5rem 0; }
+        .note-markdown hr { border: none; border-top: 1px solid var(--surface0); margin: 0.75rem 0; }
+        .note-markdown a { color: var(--blue); text-decoration: underline; }
+        .note-markdown a:hover { color: var(--lavender); }
     </style>
 </head>
 <body class="bg-mantle text-text font-sans antialiased min-h-screen">
     <header class="sticky top-0 z-30 bg-mantle/95 backdrop-blur">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div class="max-w-[1920px] w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 h-16 flex items-center justify-between gap-4">
             <a href="#bookmarks" class="text-xl font-bold text-mauve flex items-center flex-shrink-0">
                 <img src="/static/icons/logo.png" alt="LinkSnapper Logo" class="w-8 h-8 mr-3">
                 <span class="hidden sm:inline">LinkSnapper</span>
             </a>
             <nav class="flex items-center gap-1 p-1 rounded-full bg-base" aria-label="Primary">
+                <button data-view="notes" class="view-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium transition-colors">
+                    <i data-lucide="sticky-note" class="w-4 h-4"></i><span class="hidden sm:inline">Sticky Notes</span>
+                </button>
                 <button data-view="bookmarks" class="view-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium transition-colors">
                     <i data-lucide="bookmark" class="w-4 h-4"></i><span class="hidden sm:inline">Bookmarks</span>
                 </button>
@@ -118,8 +156,66 @@
         </div>
     </header>
 
+    <section id="view-notes" class="view">
+        <div class="max-w-[1920px] w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 py-8">
+            <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
+                <div><h1 class="text-2xl font-bold tracking-tight">Sticky Notes</h1><p class="text-sm text-subtext0 mt-1">Quick Markdown Notes &amp; Snippets</p></div>
+                <div class="flex items-center gap-2 w-full sm:w-auto">
+                    <div class="relative flex-grow sm:w-72">
+                        <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-subtext0"></i>
+                        <input id="notesSearch" type="search" placeholder="Filter notes…" class="w-full bg-crust rounded-full py-2.5 pl-12 pr-4 text-text placeholder:text-subtext0 focus:outline-none focus:ring-2 focus:ring-mauve focus:ring-offset-2 focus:ring-offset-mantle">
+                    </div>
+                    <button id="addNoteBtn" type="button" title="Add note" class="flex-shrink-0 w-11 h-11 flex items-center justify-center bg-mauve text-crust rounded-full hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-mauve focus:ring-offset-2 focus:ring-offset-mantle">
+                        <i data-lucide="plus" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="addNoteForm" class="bg-base p-6 rounded-lg mb-8 hidden">
+                <form id="noteForm" class="space-y-4">
+                    <div class="flex items-center justify-between gap-4">
+                        <span class="text-sm font-medium text-subtext1">Color</span>
+                        <div id="noteColorPicker" class="flex flex-wrap gap-2 items-center"></div>
+                    </div>
+                    <label class="block text-sm font-medium text-subtext1">Note <span class="text-overlay0 font-normal">(Markdown supported)</span>
+                        <textarea id="noteContent" rows="6" placeholder="Take a note... (supports # headings, - [ ] tasks, `code`, **bold**, lists)" class="mt-1.5 w-full bg-crust rounded-md p-2.5 text-text placeholder:text-overlay0 font-mono text-sm resize-y focus:outline-none focus:ring-2 focus:ring-mauve"></textarea>
+                    </label>
+                    <div class="flex justify-end gap-3 pt-2">
+                        <button type="button" id="cancelNoteBtn" class="text-subtext1 font-semibold px-4 py-2 rounded-lg hover:bg-surface1 hover:text-text">Cancel</button>
+                        <button type="submit" id="saveNoteBtn" class="bg-mauve text-crust font-semibold px-4 py-2 rounded-lg hover:brightness-110">Save Note</button>
+                    </div>
+                </form>
+            </div>
+            <div id="notesRoot" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4"></div>
+            <p id="notesEmpty" class="hidden text-center text-subtext0 py-16">No sticky notes found.</p>
+        </div>
+    </section>
+
+    <!-- Note Preview Modal -->
+    <div id="notePreviewModal" class="fixed inset-0 z-50 bg-crust/80 backdrop-blur-sm flex items-center justify-center p-4 hidden" role="dialog" aria-modal="true">
+        <div id="modalCard" class="bg-base rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col p-6 shadow-2xl relative">
+            <div class="flex items-center justify-between gap-2 pb-4 mb-2 border-b border-surface0">
+                <span class="text-xs font-semibold uppercase tracking-wider text-subtext0 font-mono">Sticky Note Preview</span>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" id="modalCopyBtn" class="p-2 rounded-lg text-subtext0 hover:bg-surface0 hover:text-mauve transition-colors" title="Copy text">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" id="modalEditBtn" class="p-2 rounded-lg text-subtext0 hover:bg-surface0 hover:text-blue transition-colors" title="Edit note">
+                        <i data-lucide="pen" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" id="modalDeleteBtn" class="p-2 rounded-lg text-subtext0 hover:bg-surface0 hover:text-red transition-colors" title="Delete note">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" id="modalCloseBtn" class="p-2 rounded-lg text-subtext0 hover:bg-surface0 hover:text-text transition-colors ml-2" title="Close">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="modalNoteBody" class="note-markdown overflow-y-auto flex-1 pr-2 py-2"></div>
+        </div>
+    </div>
+
     <section id="view-bookmarks" class="view">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="max-w-[1920px] w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 py-8">
             <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
                 <div><h1 class="text-2xl font-bold tracking-tight">Bookmarks</h1><p class="text-sm text-subtext0 mt-1">Quick Access Destinations</p></div>
                 <div class="flex items-center gap-2 w-full sm:w-auto">
@@ -165,7 +261,7 @@
     </section>
 
     <section id="view-resources" class="view">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="max-w-[1920px] w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 py-8">
             <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
                 <div><h1 class="text-2xl font-bold tracking-tight">Resources</h1><p class="text-sm text-subtext0 mt-1">Saved Link Library</p></div>
                 <div class="flex items-center gap-2 w-full sm:w-auto">
@@ -192,12 +288,13 @@
                     </div>
                 </form>
             </div>
-            <div class="flex flex-col lg:flex-row gap-8">
-                <aside class="lg:w-52 flex-shrink-0">
+            <div class="flex flex-col lg:flex-row items-stretch gap-4 lg:gap-0 relative">
+                <aside id="resSidebar" class="lg:w-64 flex-shrink-0 lg:pr-4 overflow-hidden">
                     <div class="text-[11px] uppercase tracking-widest text-lavender font-bold mb-3">Paths</div>
                     <nav id="pathTree" class="space-y-0.5 text-sm"></nav>
                 </aside>
-                <main class="flex-1 min-w-0">
+                <div id="resSidebarDivider" class="hidden lg:block w-1.5 cursor-col-resize select-none transition-colors hover:bg-surface1 self-stretch flex-shrink-0" title="Drag to resize sidebar"></div>
+                <main class="flex-1 min-w-0 lg:pl-6">
                     <div class="flex items-baseline justify-between mb-4">
                         <div><div id="resPathLabel" class="text-[11px] text-overlay1 font-mono mb-0.5">All resources</div><h2 id="resTitle" class="text-xl font-semibold tracking-tight">Library</h2></div>
                         <span id="resCount" class="text-xs text-overlay0 font-mono"></span>
@@ -210,20 +307,23 @@
     </section>
 
     <section id="view-settings" class="view">
-        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <div class="mb-10"><h1 class="text-2xl font-bold tracking-tight">Settings</h1><p class="text-sm text-subtext0 mt-1">Import, export, and app information.</p></div>
             <section class="mb-10">
                 <h2 class="text-xs uppercase tracking-widest text-lavender font-bold mb-4">Data</h2>
                 <div class="space-y-3">
+                    <div class="flex items-start justify-between gap-6 bg-base rounded-lg px-5 py-4"><div><div class="text-sm font-medium">Export sticky notes</div><p class="text-xs text-subtext0 mt-1">Download all sticky notes as JSON.</p></div><button id="exportNotesBtn" type="button" class="flex-shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-lg bg-surface0 text-sm text-subtext1 hover:bg-surface1 hover:text-text transition-colors"><i data-lucide="download" class="w-4 h-4"></i>Export</button></div>
+                    <div class="flex items-start justify-between gap-6 bg-base rounded-lg px-5 py-4"><div><div class="text-sm font-medium">Import sticky notes</div><p class="text-xs text-subtext0 mt-1">Merge sticky notes from a JSON export into your set.</p></div><button id="importNotesBtn" type="button" class="flex-shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-lg bg-surface0 text-sm text-subtext1 hover:bg-surface1 hover:text-text transition-colors"><i data-lucide="upload" class="w-4 h-4"></i>Import</button></div>
                     <div class="flex items-start justify-between gap-6 bg-base rounded-lg px-5 py-4"><div><div class="text-sm font-medium">Export resources</div><p class="text-xs text-subtext0 mt-1">Download all saved links as JSON.</p></div><button id="exportResourcesBtn" type="button" class="flex-shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-lg bg-surface0 text-sm text-subtext1 hover:bg-surface1 hover:text-text transition-colors"><i data-lucide="download" class="w-4 h-4"></i>Export</button></div>
                     <div class="flex items-start justify-between gap-6 bg-base rounded-lg px-5 py-4"><div><div class="text-sm font-medium">Import resources</div><p class="text-xs text-subtext0 mt-1">Merge links from a JSON export into your library.</p></div><button id="importResourcesBtn" type="button" class="flex-shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-lg bg-surface0 text-sm text-subtext1 hover:bg-surface1 hover:text-text transition-colors"><i data-lucide="upload" class="w-4 h-4"></i>Import</button></div>
                     <div class="flex items-start justify-between gap-6 bg-base rounded-lg px-5 py-4"><div><div class="text-sm font-medium">Export bookmarks</div><p class="text-xs text-subtext0 mt-1">Download your quick-access bookmarks as JSON.</p></div><button id="exportBookmarksBtn" type="button" class="flex-shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-lg bg-surface0 text-sm text-subtext1 hover:bg-surface1 hover:text-text transition-colors"><i data-lucide="download" class="w-4 h-4"></i>Export</button></div>
                     <div class="flex items-start justify-between gap-6 bg-base rounded-lg px-5 py-4"><div><div class="text-sm font-medium">Import bookmarks</div><p class="text-xs text-subtext0 mt-1">Merge bookmarks from a JSON export into your set.</p></div><button id="importBookmarksBtn" type="button" class="flex-shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-lg bg-surface0 text-sm text-subtext1 hover:bg-surface1 hover:text-text transition-colors"><i data-lucide="upload" class="w-4 h-4"></i>Import</button></div>
                 </div>
+                <input id="notesFileInput" type="file" accept="application/json,.json" class="hidden">
                 <input id="resourcesFileInput" type="file" accept="application/json,.json" class="hidden">
                 <input id="bookmarksFileInput" type="file" accept="application/json,.json" class="hidden">
             </section>
-            <section class="mb-10"><h2 class="text-xs uppercase tracking-widest text-lavender font-bold mb-4">Backups</h2><div class="bg-base rounded-lg px-5 py-4"><div class="text-sm font-medium">Automatic backups</div><p class="text-xs text-subtext0 mt-1">Coming later — scheduled snapshots of resources and bookmarks.</p></div></section>
+            <section class="mb-10"><h2 class="text-xs uppercase tracking-widest text-lavender font-bold mb-4">Backups</h2><div class="bg-base rounded-lg px-5 py-4"><div class="text-sm font-medium">Automatic backups</div><p class="text-xs text-subtext0 mt-1">Coming later — scheduled snapshots of notes, resources, and bookmarks.</p></div></section>
             <section>
                 <h2 class="text-xs uppercase tracking-widest text-lavender font-bold mb-4">About</h2>
                 <div class="bg-base rounded-lg px-5 py-4 flex items-center justify-between gap-4">

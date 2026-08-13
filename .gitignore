@@ -7,6 +7,8 @@
 *.dll
 *.so
 *.dylib
+linksnapper
+linksnapper-*
 
 # Test binary, built with `go test -c`
 *.test
@@ -20,6 +22,7 @@
 # AI data
 AI-docs/
 .cursor/
+.agents/
 
 # Go workspace file
 go.work
