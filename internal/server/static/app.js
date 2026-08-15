@@ -370,18 +370,14 @@ document.addEventListener('DOMContentLoaded', () => {
             ? `background: color-mix(in srgb, var(--${note.color}) 9%, var(--base));`
             : `background: var(--base);`;
 
-        return `<article class="group relative flex flex-col justify-between rounded-xl p-4 bg-base transition-all duration-150 hover:shadow-lg cursor-pointer" style="${cardStyle}" data-note-card-id="${escapeHTML(note.id)}">
-            <div class="w-full">
-                <div class="flex items-center justify-end gap-1 mb-1">
-                    <div class="action-buttons flex items-center gap-1">
-                        <button type="button" data-action="copy-note" data-id="${escapeHTML(note.id)}" class="p-1.5 text-subtext0 hover:text-mauve transition-colors" title="Copy text"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
-                        <button type="button" data-action="edit-note" data-id="${escapeHTML(note.id)}" class="p-1.5 text-subtext0 hover:text-blue transition-colors" title="Edit note"><i data-lucide="pen" class="w-3.5 h-3.5"></i></button>
-                        <button type="button" data-action="delete-note" data-id="${escapeHTML(note.id)}" class="p-1.5 text-subtext0 hover:text-red transition-colors" title="Delete note"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-                    </div>
-                </div>
-                <div class="note-markdown line-clamp-6">
-                    ${renderNoteMarkdown(note.content, note.id)}
-                </div>
+        return `<article class="group relative flex flex-col rounded-xl p-4 bg-base transition-all duration-150 hover:shadow-lg cursor-pointer aspect-square w-full overflow-hidden" style="${cardStyle}" data-note-card-id="${escapeHTML(note.id)}">
+            <div class="action-buttons absolute top-2.5 right-2.5 z-10 flex items-center gap-0.5 bg-base/80 backdrop-blur-sm rounded-md p-0.5">
+                <button type="button" data-action="copy-note" data-id="${escapeHTML(note.id)}" class="p-1 text-subtext0 hover:text-mauve transition-colors rounded" title="Copy text"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+                <button type="button" data-action="edit-note" data-id="${escapeHTML(note.id)}" class="p-1 text-subtext0 hover:text-blue transition-colors rounded" title="Edit note"><i data-lucide="pen" class="w-3.5 h-3.5"></i></button>
+                <button type="button" data-action="delete-note" data-id="${escapeHTML(note.id)}" class="p-1 text-subtext0 hover:text-red transition-colors rounded" title="Delete note"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </div>
+            <div class="note-markdown overflow-hidden flex-1 w-full [&>*:first-child]:mt-0">
+                ${renderNoteMarkdown(note.content, note.id)}
             </div>
         </article>`;
     }
