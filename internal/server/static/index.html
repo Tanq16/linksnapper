@@ -24,6 +24,9 @@
     <script>
         tailwind.config = {
             darkMode: 'class',
+            safelist: [
+                'aspect-square',
+            ],
             theme: {
                 extend: {
                     fontFamily: {
@@ -177,15 +180,15 @@
                         <div id="noteColorPicker" class="flex flex-wrap gap-2 items-center"></div>
                     </div>
                     <label class="block text-sm font-medium text-subtext1">Note <span class="text-overlay0 font-normal">(Markdown supported)</span>
-                        <textarea id="noteContent" rows="6" placeholder="Take a note... (supports # headings, - [ ] tasks, `code`, **bold**, lists)" class="mt-1.5 w-full bg-crust rounded-md p-2.5 text-text placeholder:text-overlay0 font-mono text-sm resize-y focus:outline-none focus:ring-2 focus:ring-mauve"></textarea>
+                        <textarea id="noteContent" rows="10" placeholder="Take a note... (supports # headings, - [ ] tasks, `code`, **bold**, lists)" class="mt-1.5 w-full bg-crust rounded-md p-3 text-text placeholder:text-overlay0 font-mono text-sm resize-y focus:outline-none focus:ring-2 focus:ring-mauve min-h-[220px]"></textarea>
                     </label>
                     <div class="flex justify-end gap-3 pt-2">
-                        <button type="button" id="cancelNoteBtn" class="text-subtext1 font-semibold px-4 py-2 rounded-lg hover:bg-surface1 hover:text-text">Cancel</button>
-                        <button type="submit" id="saveNoteBtn" class="bg-mauve text-crust font-semibold px-4 py-2 rounded-lg hover:brightness-110">Save Note</button>
+                        <button type="button" id="cancelNoteBtn" class="text-subtext1 font-medium text-sm px-3.5 py-1.5 rounded-lg hover:bg-surface1 hover:text-text transition-colors">Cancel</button>
+                        <button type="submit" id="saveNoteBtn" class="bg-mauve text-crust font-medium text-sm px-3.5 py-1.5 rounded-lg hover:brightness-110 transition-colors">Save Note</button>
                     </div>
                 </form>
             </div>
-            <div id="notesRoot" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4"></div>
+            <div id="notesRoot" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 items-start"></div>
             <p id="notesEmpty" class="hidden text-center text-subtext0 py-16">No sticky notes found.</p>
         </div>
     </section>
