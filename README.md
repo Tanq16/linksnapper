@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/logo.png" alt="LinkSnapper Logo" width="200">
+  <img src=".github/assets/logo.svg" alt="LinkSnapper Logo" width="200">
   <h1>LinkSnapper</h1>
 
   <a href="https://github.com/tanq16/linksnapper/actions/workflows/release.yaml"><img alt="Build Workflow" src="https://github.com/tanq16/linksnapper/actions/workflows/release.yaml/badge.svg"></a>&nbsp;<a href="https://hub.docker.com/r/tanq16/linksnapper"><img alt="Docker Pulls" src="https://img.shields.io/docker/pulls/tanq16/linksnapper"></a>&nbsp;<a href="https://github.com/tanq16/linksnapper/releases"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/tanq16/linksnapper"></a><br><br>
